@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Test de Inyectores y Valoración de Cabezal — Serie L / WorkForce</title>
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    /* Interactive nozzle line styling */
+    .nozzle-row {
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: background-color 0.1s ease, opacity 0.1s ease;
+    }
+    .nozzle-row:hover {
+      background-color: rgba(59, 130, 246, 0.08);
+    }
+    .nozzle-row.missing .nozzle-line {
+      opacity: 0.14;
+      stroke-dasharray: 4 5;
+    }
+    .nozzle-row.missing {
+      background-color: rgba(239, 68, 68, 0.08);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-6xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6 pb-4 border-b border-slate-200">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-900 text-white">
+            <i data-lucide="printer" class="w-5 h-5"></i>
+          </span>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            Test de Inyectores y Valoración de Cabezal
+          </h1>
+        </div>
+        <p class="mt-1 text-sm text-slate-600">
+          Marca las rayas faltantes o tapadas en el patrón (estilo Epson Serie L / WorkForce) para calcular el estado y valor real del cabezal.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnInstallGuide" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-emerald-700 bg-emerald-50 border border-emerald-300 rounded-lg hover:bg-emerald-100 active:scale-[0.99] transition">
+          <i data-lucide="smartphone" class="w-4 h-4"></i>
+          Instalar en Celular
+        </button>
+        <button id="btnGenerateWhatsAppImg" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 active:scale-[0.99] transition">
+          <i data-lucide="share-2" class="w-4 h-4"></i>
+          Imagen WhatsApp
+        </button>
+        <button id="btnReset" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 active:scale-[0.99] transition">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          Limpiar (100%)
+        </button>
+        <label class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 cursor-pointer active:scale-[0.99] transition">
+          <i data-lucide="camera" class="w-4 h-4"></i>
+          <span>Tomar Foto</span>
+          <input id="cameraUpload" type="file" accept="image/*" capture="environment" class="hidden" />
+        </label>
+        <label class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer active:scale-[0.99] transition">
+          <i data-lucide="image-plus" class="w-4 h-4"></i>
+          <span>Subir Foto</span>
+          <input id="photoUpload" type="file" accept="image/*" class="hidden" />
+        </label>
+      </div>
+    </header>
+
+    <!-- Main Configuration Bar -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+      <div>
+        <label for="presetSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+          Modelo / Serie de Cabezal
+        </label>
+        <select id="presetSelect" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900">
+          <option value="serie_l_4">Epson Serie L (4 colores — L3110/L3250/L4150)</option>
+          <option value="serie_l_6">Epson Serie L Foto (6 colores — L805/L1800)</option>
+          <option value="workforce_4">Epson WorkForce (4 colores — WF-2830/3720/7710)</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="basePriceInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+          Precio Cabezal ($ USD)
+        </label>
+        <div class="relative">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-semibold text-sm">$</span>
+          <input id="basePriceInput" type="number" min="1" step="1" value="100" class="w-full pl-7 pr-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+      </div>
+
+      <div>
+        <label for="maintenancePriceInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+          Mantenimiento ($ USD)
+        </label>
+        <div class="relative">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-semibold text-sm">$</span>
+          <input id="maintenancePriceInput" type="number" min="0" step="1" value="40" class="w-full pl-7 pr-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+      </div>
+
+      <div>
+        <label for="modeSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+          Criterio de Valoración
+        </label>
+        <select id="modeSelect" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900">
+          <option value="proporcional" selected>Proporcional Exacto (según rayas)</option>
+          <option value="tecnico">Técnico / Comercial</option>
+          <option value="estricto">Estricto (Fotografía / Sublimación)</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="quickCaseSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+          Ejemplos Rápidos
+        </label>
+        <select id="quickCaseSelect" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900">
+          <option value="custom">— Seleccionar ejemplo —</option>
+          <option value="perfect">100% Perfecto (0 rayas faltantes)</option>
+          <option value="minor_bk">Leve: 4 rayas en Negro (BK)</option>
+          <option value="color_clog">Moderado: Falta medio Amarillo</option>
+          <option value="mixed_bad">Regular: Varios canales con rayas</option>
+          <option value="dead_channel">Crítico: Cian completamente muerto</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Uploaded Photo Comparison & Auto-Scanner Panel -->
+    <section id="photoComparePanel" class="hidden mb-6 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <i data-lucide="scan-line" class="w-4 h-4 text-emerald-600"></i>
+          <h2 class="text-sm font-bold text-slate-800">Lectura Automática de Foto</h2>
+          <span id="scanStatusBadge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800">
+            Listo para escanear
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnToggleCrop" type="button" class="text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg transition">
+            Ajustar recuadro
+          </button>
+          <button id="btnRescanPhoto" type="button" class="text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 px-2.5 py-1.5 rounded-lg transition">
+            Re-escanear
+          </button>
+          <button id="btnClosePhoto" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-800 px-2 py-1.5 rounded-lg hover:bg-slate-100">
+            Ocultar foto
+          </button>
+        </div>
+      </div>
+
+      <div id="cropControlsBox" class="hidden mb-3 p-3 bg-slate-50 rounded-xl border border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div>
+          <label class="font-semibold text-slate-600 block mb-1">Izquierda (<span id="lblCropL">5</span>%)</label>
+          <input id="cropLeft" type="range" min="0" max="50" value="5" class="w-full accent-slate-900" />
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600 block mb-1">Arriba (<span id="lblCropT">18</span>%)</label>
+          <input id="cropTop" type="range" min="0" max="60" value="18" class="w-full accent-slate-900" />
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600 block mb-1">Ancho (<span id="lblCropW">90</span>%)</label>
+          <input id="cropWidth" type="range" min="20" max="100" value="90" class="w-full accent-slate-900" />
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600 block mb-1">Alto (<span id="lblCropH">68</span>%)</label>
+          <input id="cropHeight" type="range" min="20" max="100" value="68" class="w-full accent-slate-900" />
+        </div>
+      </div>
+
+      <div class="bg-slate-50 rounded-xl p-2 sm:p-3 flex flex-col items-center border border-dashed border-slate-300">
+        <canvas id="photoAnalysisCanvas" class="max-h-80 max-w-full w-auto rounded-lg object-contain"></canvas>
+        <p class="mt-2 text-[11px] text-slate-500 text-center">
+          La app lee automáticamente las zonas <strong>BK, Y, M, C</strong> dentro del recuadro. Si la foto tiene mucho margen o sombra, usa <strong>Ajustar recuadro</strong> o corrige cualquier raya tocando el patrón de abajo.
+        </p>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Interactive Pattern + Valuation Summary -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: Interactive Nozzle Pattern (7 cols) -->
+      <section class="lg:col-span-7 bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Patrón Interactivo de Inyectores</h2>
+            <p class="text-xs text-slate-500">Haz clic o arrastra el cursor sobre las rayas que <strong>no imprimen</strong> en tu hoja.</p>
+          </div>
+          <div class="inline-flex items-center gap-2 text-xs bg-slate-100 px-2.5 py-1 rounded-full text-slate-700">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Imprime
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-400 ml-1"></span> Faltante
+          </div>
+        </div>
+
+        <!-- Paper Sheet Simulation -->
+        <div class="bg-white border-2 border-slate-200 rounded-xl p-4 sm:p-5 shadow-inner overflow-x-auto">
+          <div class="min-w-[480px]">
+            <div class="flex items-center justify-between mb-3">
+              <span id="sheetCodeLabel" class="font-mono-tech text-sm sm:text-base tracking-wider text-slate-800 font-semibold">
+                AD25KC &nbsp; QP100C97
+              </span>
+              <span id="sheetTotalNozzles" class="text-xs font-medium text-slate-500"></span>
+            </div>
+
+            <!-- Interactive Grid Container -->
+            <div id="patternGrid" class="select-none"></div>
+          </div>
+        </div>
+
+        <!-- Per-Channel Fine Controls -->
+        <div class="mt-5">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">
+            Ajuste rápido por color (cantidad de rayas faltantes)
+          </h3>
+          <div id="channelControls" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- Right: Valuation & Diagnostic Card (5 cols) -->
+      <aside class="lg:col-span-5 flex flex-col gap-5">
+        <!-- Percentage & Valuation Result Card -->
+        <div class="bg-slate-900 text-white p-5 sm:p-6 rounded-2xl shadow-md">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Resultado del Test de Inyectores</span>
+            <span id="healthBadge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/20 text-emerald-300">
+              100% Excelente
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 my-2">
+            <div class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-3">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300 mb-0.5">Vale / Funciona</div>
+              <div id="worthPctDisplay" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">100%</div>
+            </div>
+            <div class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-3">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-300 mb-0.5">No Vale (Faltante)</div>
+              <div id="unusablePctDisplay" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-rose-400">0%</div>
+            </div>
+          </div>
+
+          <div class="mt-3 pt-3 border-t border-slate-800 space-y-1.5 text-sm">
+            <div class="flex items-baseline justify-between">
+              <span class="text-slate-400">Valor cabezal según estado:</span>
+              <div class="flex items-baseline gap-2">
+                <span id="estimatedValueDisplay" class="text-lg font-bold text-white">$100.00</span>
+                <span id="valuePercentDisplay" class="text-xs font-medium text-slate-400">de $100.00 (100%)</span>
+              </div>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-slate-400">Mantenimiento:</span>
+              <span id="maintenanceValueDisplay" class="text-sm font-semibold text-amber-300">$40.00</span>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="mt-4">
+            <div class="flex justify-between text-xs text-slate-300 mb-1.5">
+              <span>Inyectores activos: <strong id="activeCountDisplay" class="text-white">104 / 104</strong></span>
+              <span id="missingCountDisplay">0 rayas faltantes</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="healthProgressBar" class="h-full bg-emerald-400 transition-all duration-200" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <!-- Diagnostic Message -->
+          <div id="diagnosticBox" class="mt-4 p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 text-xs sm:text-sm text-slate-200 leading-relaxed">
+            Cabezal al 100 %. Todos los canales imprimen de forma continua sin líneas faltantes.
+          </div>
+        </div>
+
+        <!-- Per-Channel Breakdown -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-slate-600"></i>
+            Desglose por Canal
+          </h3>
+          <div id="channelBreakdown" class="space-y-3"></div>
+        </div>
+
+        <!-- Reference Valuation Table -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2">
+            <i data-lucide="table" class="w-4 h-4 text-slate-600"></i>
+            Escala de Referencia (según tu precio base)
+          </h3>
+          <p class="text-xs text-slate-500 mb-3">Valores orientativos en USD según el porcentaje de rayas buenas:</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500">
+                  <th class="py-2 font-semibold">Estado</th>
+                  <th class="py-2 font-semibold">Vale / Activo</th>
+                  <th class="py-2 font-semibold">No vale</th>
+                  <th class="py-2 font-semibold text-right">Valor aprox.</th>
+                </tr>
+              </thead>
+              <tbody id="scaleTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Install on Mobile Modal -->
+  <div id="installModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="smartphone" class="w-4 h-4"></i>
+          </span>
+          <h3 class="text-base font-bold text-slate-900">Instalar como App en tu Celular</h3>
+        </div>
+        <button id="btnCloseInstallModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+        <p>Esta herramienta funciona como <strong>App Web Progresiva (PWA)</strong> en Android y iPhone sin necesidad de Play Store ni App Store:</p>
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div class="font-semibold text-slate-800 mb-1">En Android (Chrome):</div>
+          <ol class="list-decimal list-inside space-y-1">
+            <li>Abre el enlace de tu app (subiendo el archivo ZIP a <strong>Netlify Drop</strong> o <strong>GitHub Pages</strong>).</li>
+            <li>Toca el menú <strong>⋮</strong> arriba a la derecha.</li>
+            <li>Selecciona <strong>"Instalar aplicación"</strong> o <strong>"Agregar a la pantalla principal"</strong>.</li>
+          </ol>
+        </div>
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div class="font-semibold text-slate-800 mb-1">En iPhone (Safari):</div>
+          <ol class="list-decimal list-inside space-y-1">
+            <li>Abre la app en <strong>Safari</strong>.</li>
+            <li>Toca el botón <strong>Compartir</strong> (cuadro con flecha arriba).</li>
+            <li>Elige <strong>"Agregar a inicio"</strong>.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end">
+        <button id="btnOkInstallModal" type="button" class="px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800">
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WhatsApp Report Image Modal -->
+  <div id="waImageModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-xl border border-slate-200 max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="image" class="w-4 h-4"></i>
+          </span>
+          <h3 class="text-base font-bold text-slate-900">Imagen del Test para WhatsApp</h3>
+        </div>
+        <button id="btnCloseWaModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="bg-slate-100 rounded-xl p-2 overflow-y-auto flex-1 flex justify-center border border-slate-200">
+        <img id="waReportPreviewImg" alt="Reporte de Test de Inyectores" class="max-w-full h-auto rounded-lg shadow-sm" />
+      </div>
+      <p id="waShareNote" class="text-xs text-slate-500 mt-2.5 text-center shrink-0">
+        Descarga o comparte esta imagen directamente por WhatsApp.
+      </p>
+      <div class="mt-3 flex flex-wrap gap-2 justify-end shrink-0">
+        <button id="btnShareWa" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700">
+          <i data-lucide="share-2" class="w-4 h-4"></i>
+          Compartir (WhatsApp)
+        </button>
+        <a id="btnDownloadWa" download="test_inyectores_cabezal.png" href="#" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          Descargar PNG
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      serie_l_4: {
+        name: 'Epson Serie L (4 colores)',
+        code: 'AD25KC   QP100C97',
+        layout: '4col_split',
+        channels: [
+          { id: 'BK', label: 'Negro (BK)', short: 'BK', color: '#111827', total: 50, cols: 2, weight: 0.34 },
+          { id: 'Y',  label: 'Amarillo (Y)', short: 'Y', color: '#eab308', total: 18, cols: 2, weight: 0.22 },
+          { id: 'M',  label: 'Magenta (M)', short: 'M', color: '#ec4899', total: 18, cols: 2, weight: 0.22 },
+          { id: 'C',  label: 'Cian (C)', short: 'C', color: '#06b6d4', total: 18, cols: 2, weight: 0.22 }
+        ]
+      },
+      serie_l_6: {
+        name: 'Epson Serie L Foto (6 colores)',
+        code: 'L805 / L1800 — 6CH',
+        layout: '6col',
+        channels: [
+          { id: 'BK', label: 'Negro (BK)', short: 'BK', color: '#111827', total: 18, cols: 2, weight: 0.20 },
+          { id: 'C',  label: 'Cian (C)', short: 'C', color: '#06b6d4', total: 18, cols: 2, weight: 0.16 },
+          { id: 'LC', label: 'Cian Claro (LC)', short: 'LC', color: '#67e8f9', total: 18, cols: 2, weight: 0.16 },
+          { id: 'M',  label: 'Magenta (M)', short: 'M', color: '#ec4899', total: 18, cols: 2, weight: 0.16 },
+          { id: 'LM', label: 'Magenta Claro (LM)', short: 'LM', color: '#f9a8d4', total: 18, cols: 2, weight: 0.16 },
+          { id: 'Y',  label: 'Amarillo (Y)', short: 'Y', color: '#eab308', total: 18, cols: 2, weight: 0.16 }
+        ]
+      },
+      workforce_4: {
+        name: 'Epson WorkForce (4 colores)',
+        code: 'WF-SERIES — PRECISION',
+        layout: '4col_split',
+        channels: [
+          { id: 'BK', label: 'Negro (BK)', short: 'BK', color: '#111827', total: 50, cols: 2, weight: 0.34 },
+          { id: 'Y',  label: 'Amarillo (Y)', short: 'Y', color: '#eab308', total: 24, cols: 2, weight: 0.22 },
+          { id: 'M',  label: 'Magenta (M)', short: 'M', color: '#ec4899', total: 24, cols: 2, weight: 0.22 },
+          { id: 'C',  label: 'Cian (C)', short: 'C', color: '#06b6d4', total: 24, cols: 2, weight: 0.22 }
+        ]
+      }
+    };
+
+    const state = {
+      presetKey: 'serie_l_4',
+      basePrice: 100,
+      maintenancePrice: 40,
+      mode: 'proporcional',
+      missingMap: {}, // { channelId: Set(indices) }
+      isDragging: false,
+      dragTargetState: true // true = mark missing, false = mark active
+    };
+
+    function initMissingMap() {
+      const preset = PRESETS[state.presetKey];
+      state.missingMap = {};
+      preset.channels.forEach(ch => {
+        state.missingMap[ch.id] = new Set();
+      });
+    }
+
+    function getPreset() {
+      return PRESETS[state.presetKey];
+    }
+
+    // Build stepped nozzle SVG row
+    function createNozzleRowElement(ch, index, colIndex) {
+      const row = document.createElement('div');
+      const isMissing = state.missingMap[ch.id].has(index);
+      row.className = `nozzle-row flex items-center h-[9px] px-1 rounded-sm ${isMissing ? 'missing' : ''}`;
+      row.dataset.channel = ch.id;
+      row.dataset.index = index;
+      row.title = `${ch.label} — Raya #${index + 1} (clic para marcar/desmarcar)`;
+
+      // Stepped visual offset similar to Epson test
+      const stepOffset = (index % 4) * 3;
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 100 6');
+      svg.setAttribute('class', 'w-full h-[6px] overflow-visible');
+
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', String(stepOffset));
+      line.setAttribute('y1', '3');
+      line.setAttribute('x2', String(96 - (3 - (index % 4)) * 2));
+      line.setAttribute('y2', '3');
+      line.setAttribute('stroke', ch.color);
+      line.setAttribute('stroke-width', '1.8');
+      line.setAttribute('class', 'nozzle-line');
+
+      svg.appendChild(line);
+      row.appendChild(svg);
+
+      row.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        state.isDragging = true;
+        const currentlyMissing = state.missingMap[ch.id].has(index);
+        state.dragTargetState = !currentlyMissing;
+        setNozzleState(ch.id, index, state.dragTargetState);
+      });
+
+      row.addEventListener('mouseenter', () => {
+        if (state.isDragging) {
+          setNozzleState(ch.id, index, state.dragTargetState);
+        }
+      });
+
+      row.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        state.isDragging = true;
+        const currentlyMissing = state.missingMap[ch.id].has(index);
+        state.dragTargetState = !currentlyMissing;
+        setNozzleState(ch.id, index, state.dragTargetState);
+      }, { passive: false });
+
+      return row;
+    }
+
+    function setNozzleState(channelId, index, isMissing) {
+      if (isMissing) {
+        state.missingMap[channelId].add(index);
+      } else {
+        state.missingMap[channelId].delete(index);
+      }
+      document.getElementById('quickCaseSelect').value = 'custom';
+      updateAllUI();
+    }
+
+    function setChannelMissingCount(channelId, targetCount) {
+      const ch = getPreset().channels.find(c => c.id === channelId);
+      if (!ch) return;
+      const clamped = Math.max(0, Math.min(ch.total, Number(targetCount) || 0));
+      const set = state.missingMap[channelId];
+      set.clear();
+      // Distribute missing lines from bottom/middle for realistic visual
+      for (let i = 0; i < clamped; i++) {
+        set.add(i);
+      }
+      document.getElementById('quickCaseSelect').value = 'custom';
+      updateAllUI();
+    }
+
+    function renderPatternGrid() {
+      const preset = getPreset();
+      const grid = document.getElementById('patternGrid');
+      grid.innerHTML = '';
+
+      document.getElementById('sheetCodeLabel').textContent = preset.code;
+      const totalAll = preset.channels.reduce((acc, c) => acc + c.total, 0);
+      document.getElementById('sheetTotalNozzles').textContent = `${totalAll} rayas en el patrón`;
+
+      if (preset.layout === '4col_split') {
+        // Exact layout of user's image: [BK left] [BK right] [Y/M/C left] [Y/M/C right]
+        const wrapper = document.createElement('div');
+        wrapper.className = 'grid grid-cols-4 gap-2 items-start';
+
+        const bk = preset.channels[0];
+        const bkHalf = Math.ceil(bk.total / 2);
+
+        // BK Col 1 and BK Col 2
+        for (let col = 0; col < 2; col++) {
+          const colBox = document.createElement('div');
+          colBox.className = 'flex flex-col';
+          const block = document.createElement('div');
+          block.className = 'border border-slate-300/80 p-1 rounded bg-white';
+          const start = col * bkHalf;
+          const end = Math.min(bk.total, start + bkHalf);
+          for (let i = start; i < end; i++) {
+            block.appendChild(createNozzleRowElement(bk, i, col));
+          }
+          const lbl = document.createElement('div');
+          lbl.className = 'text-center font-mono-tech text-sm font-bold text-slate-800 mt-2';
+          lbl.textContent = 'BK';
+          colBox.appendChild(block);
+          colBox.appendChild(lbl);
+          wrapper.appendChild(colBox);
+        }
+
+        // Y / M / C Col 3 and Col 4
+        const colorChannels = preset.channels.slice(1); // Y, M, C
+        for (let col = 0; col < 2; col++) {
+          const colBox = document.createElement('div');
+          colBox.className = 'flex flex-col gap-1.5';
+
+          colorChannels.forEach(ch => {
+            const half = Math.ceil(ch.total / 2);
+            const start = col * half;
+            const end = Math.min(ch.total, start + half);
+            const block = document.createElement('div');
+            block.className = 'border border-slate-200 p-1 rounded bg-white';
+            for (let i = start; i < end; i++) {
+              block.appendChild(createNozzleRowElement(ch, i, col));
+            }
+            colBox.appendChild(block);
+          });
+
+          const lbl = document.createElement('div');
+          lbl.className = 'text-center font-mono-tech text-xs font-bold text-slate-700 mt-1 leading-tight';
+          lbl.innerHTML = 'Y<br>M<br>C';
+          colBox.appendChild(lbl);
+          wrapper.appendChild(colBox);
+        }
+
+        grid.appendChild(wrapper);
+      } else {
+        // 6-color layout: 2 columns of 3 channels each or 6 columns
+        const wrapper = document.createElement('div');
+        wrapper.className = 'grid grid-cols-3 sm:grid-cols-6 gap-2 items-start';
+        preset.channels.forEach(ch => {
+          const colBox = document.createElement('div');
+          colBox.className = 'flex flex-col';
+          const block = document.createElement('div');
+          block.className = 'border border-slate-200 p-1 rounded bg-white';
+          for (let i = 0; i < ch.total; i++) {
+            block.appendChild(createNozzleRowElement(ch, i, 0));
+          }
+          const lbl = document.createElement('div');
+          lbl.className = 'text-center font-mono-tech text-xs font-bold text-slate-800 mt-2';
+          lbl.textContent = ch.short;
+          colBox.appendChild(block);
+          colBox.appendChild(lbl);
+          wrapper.appendChild(colBox);
+        });
+        grid.appendChild(wrapper);
+      }
+    }
+
+    function renderChannelControls() {
+      const preset = getPreset();
+      const container = document.getElementById('channelControls');
+      container.innerHTML = '';
+
+      preset.channels.forEach(ch => {
+        const missing = state.missingMap[ch.id].size;
+        const card = document.createElement('div');
+        card.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50';
+
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-2 min-w-0';
+        left.innerHTML = `
+          <span class="w-3 h-3 rounded-full shrink-0 border border-slate-300" style="background-color: ${ch.color}"></span>
+          <div class="truncate">
+            <div class="text-xs font-semibold text-slate-800 truncate">${ch.label}</div>
+            <div class="text-[11px] text-slate-500">${missing} de ${ch.total} faltantes</div>
+          </div>
+        `;
+
+        const right = document.createElement('div');
+        right.className = 'flex items-center gap-1 shrink-0';
+
+        const btnMinus = document.createElement('button');
+        btnMinus.type = 'button';
+        btnMinus.className = 'w-7 h-7 flex items-center justify-center rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 text-sm font-bold';
+        btnMinus.textContent = '−';
+        btnMinus.addEventListener('click', () => setChannelMissingCount(ch.id, missing - 1));
+
+        const numInput = document.createElement('input');
+        numInput.type = 'number';
+        numInput.min = '0';
+        numInput.max = String(ch.total);
+        numInput.value = String(missing);
+        numInput.className = 'w-12 h-7 text-center text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900';
+        numInput.addEventListener('change', (e) => setChannelMissingCount(ch.id, e.target.value));
+
+        const btnPlus = document.createElement('button');
+        btnPlus.type = 'button';
+        btnPlus.className = 'w-7 h-7 flex items-center justify-center rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 text-sm font-bold';
+        btnPlus.textContent = '+';
+        btnPlus.addEventListener('click', () => setChannelMissingCount(ch.id, missing + 1));
+
+        right.appendChild(btnMinus);
+        right.appendChild(numInput);
+        right.appendChild(btnPlus);
+
+        card.appendChild(left);
+        card.appendChild(right);
+        container.appendChild(card);
+      });
+    }
+
+    function calculateValuation() {
+      const preset = getPreset();
+      const base = Math.max(0, Number(state.basePrice) || 0);
+      let totalNozzles = 0;
+      let totalMissing = 0;
+      let weightedHealth = 0;
+      let deadChannels = 0;
+      let worstChannelPct = 100;
+
+      const breakdown = preset.channels.map(ch => {
+        const missing = state.missingMap[ch.id].size;
+        const active = ch.total - missing;
+        const pct = ch.total > 0 ? (active / ch.total) * 100 : 100;
+        totalNozzles += ch.total;
+        totalMissing += missing;
+        weightedHealth += (pct / 100) * ch.weight;
+        if (pct === 0) deadChannels++;
+        if (pct < worstChannelPct) worstChannelPct = pct;
+        return { ...ch, missing, active, pct };
+      });
+
+      const rawPct = totalNozzles > 0 ? ((totalNozzles - totalMissing) / totalNozzles) * 100 : 100;
+      const weightedPct = weightedHealth * 100;
+
+      let valueFactor = 1;
+      if (state.mode === 'proporcional') {
+        valueFactor = rawPct / 100;
+      } else if (state.mode === 'tecnico') {
+        // Commercial / technical valuation
+        if (deadChannels > 0) {
+          // A completely dead channel drops value severely (possible burnt piezo/board)
+          valueFactor = Math.max(0.05, (weightedPct / 100) * 0.25);
+        } else if (rawPct >= 98) {
+          valueFactor = 1.0;
+        } else if (rawPct >= 90) {
+          valueFactor = 0.85 + ((rawPct - 90) / 8) * 0.13;
+        } else if (rawPct >= 75) {
+          valueFactor = 0.55 + ((rawPct - 75) / 15) * 0.30;
+        } else if (rawPct >= 50) {
+          valueFactor = 0.25 + ((rawPct - 50) / 25) * 0.30;
+        } else {
+          valueFactor = (rawPct / 50) * 0.25;
+        }
+        // Penalty if one color is badly clogged (<60%) while others are fine
+        if (deadChannels === 0 && worstChannelPct < 60) {
+          valueFactor *= 0.8;
+        }
+      } else if (state.mode === 'estricto') {
+        if (worstChannelPct < 75 || rawPct < 80) {
+          valueFactor = Math.max(0, (worstChannelPct / 100) * 0.35);
+        } else if (rawPct >= 99) {
+          valueFactor = 1.0;
+        } else {
+          valueFactor = Math.pow(rawPct / 100, 2.2);
+        }
+      }
+
+      const estimatedValue = base * valueFactor;
+      const valuePct = valueFactor * 100;
+
+      // Status classification
+      let statusLabel = 'Excelente';
+      let badgeClass = 'bg-emerald-500/20 text-emerald-300';
+      let barClass = 'bg-emerald-400';
+      let diagText = 'Cabezal óptimo (95–100 %). Apto para fotografía, texto y venta al 100 % de su valor comercial.';
+
+      if (deadChannels > 0 || rawPct < 50) {
+        statusLabel = 'Crítico / Despiece';
+        badgeClass = 'bg-rose-500/20 text-rose-300';
+        barClass = 'bg-rose-500';
+        diagText = deadChannels > 0
+          ? 'Hay al menos un canal completamente muerto (0 %). Puede ser daño eléctrico o taponamiento severo; no recomendable pagar precio comercial.'
+          : 'Menos del 50 % de inyectores activos. Alto riesgo de que no recupere con limpieza normal; valorar solo como repuesto.';
+      } else if (rawPct < 80 || worstChannelPct < 65) {
+        statusLabel = 'Regular / Destape';
+        badgeClass = 'bg-amber-500/20 text-amber-300';
+        barClass = 'bg-amber-400';
+        diagText = 'Presenta rayas notorias o un canal muy afectado. Requiere limpieza profunda o ultrasonido antes de garantizar impresión uniforme.';
+      } else if (rawPct < 95) {
+        statusLabel = 'Bueno / Recuperable';
+        badgeClass = 'bg-sky-500/20 text-sky-300';
+        barClass = 'bg-sky-400';
+        diagText = 'Pocas rayas faltantes. En impresiones de oficina/texto casi no se nota y suele recuperarse con 1 o 2 limpiezas de cabezal.';
+      }
+
+      return {
+        base,
+        totalNozzles,
+        totalMissing,
+        activeNozzles: totalNozzles - totalMissing,
+        rawPct,
+        estimatedValue,
+        valuePct,
+        statusLabel,
+        badgeClass,
+        barClass,
+        diagText,
+        breakdown
+      };
+    }
+
+    function renderSummary() {
+      const res = calculateValuation();
+      const worthPct = Math.max(0, Math.min(100, res.valuePct));
+      const unusablePct = Math.max(0, 100 - worthPct);
+
+      document.getElementById('worthPctDisplay').textContent = `${worthPct.toFixed(1).replace(/\.0$/, '')}%`;
+      document.getElementById('unusablePctDisplay').textContent = `${unusablePct.toFixed(1).replace(/\.0$/, '')}%`;
+      document.getElementById('estimatedValueDisplay').textContent = `$${res.estimatedValue.toFixed(2)}`;
+      document.getElementById('maintenanceValueDisplay').textContent = `$${(Number(state.maintenancePrice) || 0).toFixed(2)}`;
+      document.getElementById('valuePercentDisplay').textContent = `de $${res.base.toFixed(2)} (${worthPct.toFixed(0)}%)`;
+      document.getElementById('activeCountDisplay').textContent = `${res.activeNozzles} / ${res.totalNozzles}`;
+      document.getElementById('missingCountDisplay').textContent = `${res.totalMissing} ${res.totalMissing === 1 ? 'raya faltante' : 'rayas faltantes'}`;
+
+      const badge = document.getElementById('healthBadge');
+      badge.textContent = `${res.rawPct.toFixed(0)}% ${res.statusLabel}`;
+      badge.className = `px-2.5 py-0.5 text-xs font-semibold rounded-full ${res.badgeClass}`;
+
+      const bar = document.getElementById('healthProgressBar');
+      bar.style.width = `${res.rawPct.toFixed(1)}%`;
+      bar.className = `h-full transition-all duration-200 ${res.barClass}`;
+
+      document.getElementById('diagnosticBox').textContent = res.diagText;
+
+      // Channel breakdown
+      const bdEl = document.getElementById('channelBreakdown');
+      bdEl.innerHTML = '';
+      res.breakdown.forEach(ch => {
+        const row = document.createElement('div');
+        row.innerHTML = `
+          <div class="flex justify-between items-center text-xs mb-1">
+            <span class="font-semibold text-slate-700 flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full border border-slate-300" style="background-color: ${ch.color}"></span>
+              ${ch.label}
+            </span>
+            <span class="text-slate-600 font-medium">${ch.active}/${ch.total} (${ch.pct.toFixed(0)}%)</span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-200" style="width: ${ch.pct.toFixed(1)}%; background-color: ${ch.color}"></div>
+          </div>
+        `;
+        bdEl.appendChild(row);
+      });
+
+      // Reference scale table
+      const scaleRows = [
+        { label: 'Excelente', range: '98% – 100%', pct: 1.00, color: 'text-emerald-700' },
+        { label: 'Muy bueno', range: '90% – 97%', pct: state.mode === 'proporcional' ? 0.93 : 0.88, color: 'text-sky-700' },
+        { label: 'Bueno / Limpieza', range: '80% – 89%', pct: state.mode === 'proporcional' ? 0.85 : (state.mode === 'estricto' ? 0.65 : 0.72), color: 'text-sky-700' },
+        { label: 'Regular', range: '65% – 79%', pct: state.mode === 'proporcional' ? 0.72 : (state.mode === 'estricto' ? 0.30 : 0.50), color: 'text-amber-700' },
+        { label: 'Crítico / Repuesto', range: '< 50% o 1 canal 0%', pct: state.mode === 'proporcional' ? 0.35 : 0.15, color: 'text-rose-700' }
+      ];
+      const tbody = document.getElementById('scaleTableBody');
+      tbody.innerHTML = '';
+      scaleRows.forEach(r => {
+        const tr = document.createElement('tr');
+        const noValePct = Math.round((1 - r.pct) * 100);
+        tr.innerHTML = `
+          <td class="py-2 font-semibold ${r.color}">${r.label}</td>
+          <td class="py-2 text-slate-600">${r.range}</td>
+          <td class="py-2 font-semibold text-rose-600">${noValePct}%</td>
+          <td class="py-2 text-right font-bold text-slate-900">$${(res.base * r.pct).toFixed(2)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateAllUI() {
+      renderPatternGrid();
+      renderChannelControls();
+      renderSummary();
+    }
+
+    function applyQuickExample(key) {
+      initMissingMap();
+      const preset = getPreset();
+      if (key === 'minor_bk') {
+        for (let i = 10; i < 14; i++) state.missingMap[preset.channels[0].id].add(i);
+      } else if (key === 'color_clog') {
+        const yCh = preset.channels.find(c => c.id === 'Y') || preset.channels[1];
+        for (let i = 0; i < Math.floor(yCh.total / 2); i++) state.missingMap[yCh.id].add(i);
+      } else if (key === 'mixed_bad') {
+        preset.channels.forEach((ch, idx) => {
+          const count = Math.max(2, Math.floor(ch.total * (0.18 + idx * 0.05)));
+          for (let i = 0; i < count; i++) state.missingMap[ch.id].add(i * 2 % ch.total);
+        });
+      } else if (key === 'dead_channel') {
+        const cCh = preset.channels.find(c => c.id === 'C') || preset.channels[preset.channels.length - 1];
+        for (let i = 0; i < cCh.total; i++) state.missingMap[cCh.id].add(i);
+      }
+      updateAllUI();
+    }
+
+    // Event Listeners
+    document.addEventListener('mouseup', () => { state.isDragging = false; });
+    document.addEventListener('touchend', () => { state.isDragging = false; });
+    document.addEventListener('touchmove', (e) => {
+      if (!state.isDragging || !e.touches || !e.touches[0]) return;
+      const el = document.elementFromPoint(e.touches[0].clientX, e.touches[0].clientY);
+      const row = el && el.closest ? el.closest('.nozzle-row') : null;
+      if (row && row.dataset.channel !== undefined && row.dataset.index !== undefined) {
+        setNozzleState(row.dataset.channel, Number(row.dataset.index), state.dragTargetState);
+      }
+    }, { passive: true });
+
+    document.getElementById('btnInstallGuide').addEventListener('click', () => {
+      document.getElementById('installModal').classList.remove('hidden');
+    });
+    document.getElementById('btnCloseInstallModal').addEventListener('click', () => {
+      document.getElementById('installModal').classList.add('hidden');
+    });
+    document.getElementById('btnOkInstallModal').addEventListener('click', () => {
+      document.getElementById('installModal').classList.add('hidden');
+    });
+
+    document.getElementById('presetSelect').addEventListener('change', (e) => {
+      state.presetKey = e.target.value;
+      initMissingMap();
+      document.getElementById('quickCaseSelect').value = 'perfect';
+      updateAllUI();
+    });
+
+    document.getElementById('basePriceInput').addEventListener('input', (e) => {
+      state.basePrice = Math.max(0, Number(e.target.value) || 0);
+      renderSummary();
+    });
+
+    document.getElementById('maintenancePriceInput').addEventListener('input', (e) => {
+      state.maintenancePrice = Math.max(0, Number(e.target.value) || 0);
+      renderSummary();
+    });
+
+    document.getElementById('modeSelect').addEventListener('change', (e) => {
+      state.mode = e.target.value;
+      renderSummary();
+    });
+
+    document.getElementById('quickCaseSelect').addEventListener('change', (e) => {
+      if (e.target.value !== 'custom') {
+        applyQuickExample(e.target.value);
+      }
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      initMissingMap();
+      document.getElementById('quickCaseSelect').value = 'perfect';
+      updateAllUI();
+    });
+
+    let loadedPhotoImg = null;
+
+    function autoEstimateCropBox(img) {
+      // Sample scaled image to find ink bounding box (ignoring pure white margins)
+      const sw = 240;
+      const sh = Math.max(120, Math.round((img.height / img.width) * sw));
+      const c = document.createElement('canvas');
+      c.width = sw;
+      c.height = sh;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, sw, sh);
+      const data = ctx.getImageData(0, 0, sw, sh).data;
+
+      let minX = sw, maxX = 0, minY = sh, maxY = 0, hits = 0;
+      for (let y = Math.floor(sh * 0.12); y < Math.floor(sh * 0.90); y++) {
+        for (let x = 2; x < sw - 2; x++) {
+          const idx = (y * sw + x) * 4;
+          const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+          const maxC = Math.max(r, g, b);
+          const minC = Math.min(r, g, b);
+          const isDark = maxC < 150;
+          const isColored = (maxC - minC) > 28;
+          if (isDark || isColored) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            hits++;
+          }
+        }
+      }
+
+      if (hits > 40 && maxX > minX + 30 && maxY > minY + 30) {
+        const l = Math.max(0, Math.min(45, Math.floor((minX / sw) * 100) - 1));
+        const t = Math.max(0, Math.min(55, Math.floor((minY / sh) * 100) - 1));
+        const w = Math.max(25, Math.min(100 - l, Math.ceil(((maxX - minX) / sw) * 100) + 2));
+        const h = Math.max(25, Math.min(100 - t, Math.ceil(((maxY - minY) / sh) * 100) + 2));
+        document.getElementById('cropLeft').value = l;
+        document.getElementById('cropTop').value = t;
+        document.getElementById('cropWidth').value = w;
+        document.getElementById('cropHeight').value = h;
+      } else {
+        document.getElementById('cropLeft').value = 5;
+        document.getElementById('cropTop').value = 20;
+        document.getElementById('cropWidth').value = 90;
+        document.getElementById('cropHeight').value = 62;
+      }
+      syncCropLabels();
+    }
+
+    function syncCropLabels() {
+      document.getElementById('lblCropL').textContent = document.getElementById('cropLeft').value;
+      document.getElementById('lblCropT').textContent = document.getElementById('cropTop').value;
+      document.getElementById('lblCropW').textContent = document.getElementById('cropWidth').value;
+      document.getElementById('lblCropH').textContent = document.getElementById('cropHeight').value;
+    }
+
+    function scanPhotoAndApply() {
+      if (!loadedPhotoImg) return;
+      syncCropLabels();
+
+      const canvas = document.getElementById('photoAnalysisCanvas');
+      const maxW = 800;
+      const scale = Math.min(1, maxW / loadedPhotoImg.width);
+      const W = Math.round(loadedPhotoImg.width * scale);
+      const H = Math.round(loadedPhotoImg.height * scale);
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(loadedPhotoImg, 0, 0, W, H);
+
+      const lPct = Number(document.getElementById('cropLeft').value) / 100;
+      const tPct = Number(document.getElementById('cropTop').value) / 100;
+      const wPct = Number(document.getElementById('cropWidth').value) / 100;
+      const hPct = Number(document.getElementById('cropHeight').value) / 100;
+
+      const rx = Math.round(W * lPct);
+      const ry = Math.round(H * tPct);
+      const rw = Math.max(20, Math.min(W - rx, Math.round(W * wPct)));
+      const rh = Math.max(20, Math.min(H - ry, Math.round(H * hPct)));
+
+      const imgData = ctx.getImageData(rx, ry, rw, rh).data;
+      const preset = getPreset();
+      initMissingMap();
+
+      function isInkPixel(r, g, b, chId, paperLum) {
+        const lum = (r + g + b) / 3;
+        if (chId === 'BK') {
+          return lum < (paperLum - 38) && Math.max(r, g, b) < 185;
+        }
+        if (chId === 'Y') {
+          return (((r + g) / 2) - b) > 20;
+        }
+        if (chId === 'M' || chId === 'LM') {
+          return (((r + b) / 2) - g) > 20;
+        }
+        if (chId === 'C' || chId === 'LC') {
+          return (((g + b) / 2) - r) > 20;
+        }
+        return lum < (paperLum - 35);
+      }
+
+      // Compute median-ish paper luminance in region
+      let lumSum = 0, lumCnt = 0;
+      for (let i = 0; i < imgData.length; i += 16) {
+        const lum = (imgData[i] + imgData[i + 1] + imgData[i + 2]) / 3;
+        if (lum > 160) { lumSum += lum; lumCnt++; }
+      }
+      const paperLum = lumCnt > 20 ? (lumSum / lumCnt) : 235;
+
+      function scanZone(ch, zoneX0, zoneY0, zoneW, zoneH, startIdx, count) {
+        const bandH = zoneH / count;
+        for (let bIdx = 0; bIdx < count; bIdx++) {
+          const yStart = Math.max(0, Math.floor(zoneY0 + bIdx * bandH));
+          const yEnd = Math.min(rh, Math.ceil(zoneY0 + (bIdx + 1) * bandH));
+          let inkCount = 0;
+          let totalPx = 0;
+          const xPad = Math.max(2, Math.floor(zoneW * 0.08));
+          const xStart = Math.max(0, Math.floor(zoneX0 + xPad));
+          const xEnd = Math.min(rw, Math.floor(zoneX0 + zoneW - xPad));
+
+          for (let y = yStart; y < yEnd; y++) {
+            for (let x = xStart; x < xEnd; x += 2) {
+              const p = (y * rw + x) * 4;
+              if (isInkPixel(imgData[p], imgData[p + 1], imgData[p + 2], ch.id, paperLum)) {
+                inkCount++;
+              }
+              totalPx++;
+            }
+          }
+          const density = totalPx > 0 ? (inkCount / totalPx) : 0;
+          if (density < 0.065) {
+            state.missingMap[ch.id].add(startIdx + bIdx);
+          }
+        }
+      }
+
+      if (preset.layout === '4col_split') {
+        const bk = preset.channels[0];
+        const bkHalf = Math.ceil(bk.total / 2);
+        const colW = rw / 4;
+        // BK left & BK right
+        scanZone(bk, 0, 0, colW, rh, 0, bkHalf);
+        scanZone(bk, colW, 0, colW, rh, bkHalf, bk.total - bkHalf);
+
+        // Y, M, C stacked in col 3 and col 4
+        const colors = preset.channels.slice(1);
+        const subH = rh / 3;
+        colors.forEach((ch, idx) => {
+          const half = Math.ceil(ch.total / 2);
+          const y0 = idx * subH;
+          scanZone(ch, colW * 2, y0, colW, subH, 0, half);
+          scanZone(ch, colW * 3, y0, colW, subH, half, ch.total - half);
+        });
+      } else {
+        const chCount = preset.channels.length;
+        const colW = rw / chCount;
+        preset.channels.forEach((ch, idx) => {
+          scanZone(ch, colW * idx, 0, colW, rh, 0, ch.total);
+        });
+      }
+
+      // Draw overlay guides on canvas
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(rx, ry, rw, rh);
+
+      if (preset.layout === '4col_split') {
+        const colW = rw / 4;
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.65)';
+        ctx.lineWidth = 1.5;
+        for (let c = 1; c < 4; c++) {
+          ctx.beginPath();
+          ctx.moveTo(rx + colW * c, ry);
+          ctx.lineTo(rx + colW * c, ry + rh);
+          ctx.stroke();
+        }
+        for (let r = 1; r < 3; r++) {
+          ctx.beginPath();
+          ctx.moveTo(rx + colW * 2, ry + (rh / 3) * r);
+          ctx.lineTo(rx + rw, ry + (rh / 3) * r);
+          ctx.stroke();
+        }
+      }
+
+      updateAllUI();
+      const res = calculateValuation();
+      const badge = document.getElementById('scanStatusBadge');
+      badge.textContent = `Escaneo: ${res.rawPct.toFixed(0)}% activo (${res.totalMissing} faltantes)`;
+      badge.className = res.totalMissing === 0
+        ? 'px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800'
+        : 'px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800';
+    }
+
+    function handlePhotoSelect(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          loadedPhotoImg = img;
+          document.getElementById('photoComparePanel').classList.remove('hidden');
+          autoEstimateCropBox(img);
+          scanPhotoAndApply();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById('cameraUpload').addEventListener('change', handlePhotoSelect);
+    document.getElementById('photoUpload').addEventListener('change', handlePhotoSelect);
+    document.getElementById('btnRescanPhoto').addEventListener('click', scanPhotoAndApply);
+
+    document.getElementById('btnToggleCrop').addEventListener('click', () => {
+      document.getElementById('cropControlsBox').classList.toggle('hidden');
+    });
+
+    ['cropLeft', 'cropTop', 'cropWidth', 'cropHeight'].forEach(id => {
+      document.getElementById(id).addEventListener('input', scanPhotoAndApply);
+    });
+
+    document.getElementById('btnClosePhoto').addEventListener('click', () => {
+      document.getElementById('photoComparePanel').classList.add('hidden');
+      document.getElementById('cameraUpload').value = '';
+      document.getElementById('photoUpload').value = '';
+      loadedPhotoImg = null;
+    });
+
+    let lastReportBlob = null;
+
+    function generateWhatsAppReport() {
+      const preset = getPreset();
+      const res = calculateValuation();
+      const worthPct = Math.max(0, Math.min(100, res.valuePct));
+      const unusablePct = Math.max(0, 100 - worthPct);
+
+      const canvas = document.createElement('canvas');
+      const W = 800;
+      const H = 980;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // Background
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, W, H);
+
+      // Top dark header
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, W, 130);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 28px Inter, system-ui, sans-serif';
+      ctx.fillText('TEST DE INYECTORES — CABEZAL', 36, 52);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '18px Inter, system-ui, sans-serif';
+      ctx.fillText(preset.name + '  •  ' + preset.code, 36, 86);
+
+      const nowStr = new Date().toLocaleDateString('es-EC', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      ctx.fillStyle = '#64748b';
+      ctx.font = '15px Inter, system-ui, sans-serif';
+      ctx.fillText('Fecha: ' + nowStr, 36, 112);
+
+      // Two big percentage cards
+      function roundRect(x, y, w, h, r, fill, stroke) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+      }
+
+      // Card 1: Vale
+      roundRect(36, 154, 354, 126, 16, '#0f172a', '#1e293b');
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = 'bold 15px Inter, system-ui, sans-serif';
+      ctx.fillText('VALE / FUNCIONA', 58, 186);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 54px Inter, system-ui, sans-serif';
+      ctx.fillText(worthPct.toFixed(1).replace(/\.0$/, '') + '%', 58, 250);
+
+      // Card 2: No Vale
+      roundRect(410, 154, 354, 126, 16, '#0f172a', '#1e293b');
+      ctx.fillStyle = '#fda4af';
+      ctx.font = 'bold 15px Inter, system-ui, sans-serif';
+      ctx.fillText('NO VALE (FALTANTE)', 432, 186);
+      ctx.fillStyle = '#fb7185';
+      ctx.font = 'bold 54px Inter, system-ui, sans-serif';
+      ctx.fillText(unusablePct.toFixed(1).replace(/\.0$/, '') + '%', 432, 250);
+
+      // Pricing & Status Bar
+      roundRect(36, 300, 728, 92, 16, '#ffffff', '#e2e8f0');
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 15px Inter, system-ui, sans-serif';
+      ctx.fillText('Inyectores activos: ' + res.activeNozzles + ' / ' + res.totalNozzles + ' (' + res.totalMissing + ' faltantes)', 58, 332);
+      ctx.fillText('Estado: ' + res.statusLabel, 58, 366);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 20px Inter, system-ui, sans-serif';
+      ctx.fillText('Cabezal: $' + res.estimatedValue.toFixed(2) + ' / $' + res.base.toFixed(2), 742, 332);
+      ctx.fillStyle = '#b45309';
+      ctx.font = 'bold 18px Inter, system-ui, sans-serif';
+      ctx.fillText('Mantenimiento: $' + (Number(state.maintenancePrice) || 0).toFixed(2), 742, 366);
+      ctx.textAlign = 'left';
+
+      // Nozzle Pattern Visual Box
+      roundRect(36, 412, 728, 250, 16, '#ffffff', '#e2e8f0');
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 16px Inter, system-ui, sans-serif';
+      ctx.fillText('Patrón de Inyectores (líneas punteadas = faltantes)', 58, 442);
+
+      const chCount = res.breakdown.length;
+      const colW = (684 - (chCount - 1) * 16) / chCount;
+      res.breakdown.forEach((ch, idx) => {
+        const cx = 58 + idx * (colW + 16);
+        const cy = 460;
+        const boxH = 162;
+        roundRect(cx, cy, colW, boxH, 8, '#f8fafc', '#cbd5e1');
+
+        const stepY = (boxH - 16) / ch.total;
+        for (let i = 0; i < ch.total; i++) {
+          const isMiss = state.missingMap[ch.id].has(i);
+          const ly = cy + 8 + i * stepY;
+          ctx.beginPath();
+          if (isMiss) {
+            ctx.setLineDash([4, 5]);
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.35)';
+          } else {
+            ctx.setLineDash([]);
+            ctx.strokeStyle = ch.color;
+          }
+          ctx.lineWidth = Math.max(1.5, Math.min(3, stepY * 0.55));
+          ctx.moveTo(cx + 10, ly);
+          ctx.lineTo(cx + colW - 10, ly);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 14px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ch.short + ' (' + ch.pct.toFixed(0) + '%)', cx + colW / 2, cy + boxH + 22);
+        ctx.textAlign = 'left';
+      });
+
+      // Channel Breakdown Bars
+      roundRect(36, 682, 728, 178, 16, '#ffffff', '#e2e8f0');
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 16px Inter, system-ui, sans-serif';
+      ctx.fillText('Detalle por Canal', 58, 712);
+
+      const barCols = chCount > 4 ? 2 : 1;
+      res.breakdown.forEach((ch, idx) => {
+        const rowY = barCols === 1 ? (736 + idx * 30) : (736 + Math.floor(idx / 2) * 38);
+        const rowX = barCols === 1 ? 58 : (idx % 2 === 0 ? 58 : 415);
+        const barW = barCols === 1 ? 684 : 326;
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 13px Inter, system-ui, sans-serif';
+        ctx.fillText(ch.label + ': ' + ch.active + '/' + ch.total + ' (' + ch.pct.toFixed(0) + '%)', rowX, rowY);
+
+        roundRect(rowX, rowY + 6, barW, 10, 5, '#e2e8f0', null);
+        if (ch.pct > 0) {
+          roundRect(rowX, rowY + 6, Math.max(8, (barW * ch.pct) / 100), 10, 5, ch.color, null);
+        }
+      });
+
+      // Diagnostic footer
+      roundRect(36, 876, 728, 76, 14, '#0f172a', null);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '14px Inter, system-ui, sans-serif';
+      // Wrap diagnostic text simply
+      const words = res.diagText.split(' ');
+      let line1 = '';
+      let line2 = '';
+      for (const w of words) {
+        if ((line1 + ' ' + w).length < 86 && !line2) {
+          line1 = (line1 ? line1 + ' ' : '') + w;
+        } else {
+          line2 = (line2 ? line2 + ' ' : '') + w;
+        }
+      }
+      ctx.fillText(line1, 56, 908);
+      if (line2) ctx.fillText(line2, 56, 932);
+
+      const dataUrl = canvas.toDataURL('image/png');
+      document.getElementById('waReportPreviewImg').src = dataUrl;
+      document.getElementById('btnDownloadWa').href = dataUrl;
+      document.getElementById('waImageModal').classList.remove('hidden');
+
+      canvas.toBlob((blob) => {
+        lastReportBlob = blob;
+      }, 'image/png');
+    }
+
+    document.getElementById('btnGenerateWhatsAppImg').addEventListener('click', generateWhatsAppReport);
+    document.getElementById('btnCloseWaModal').addEventListener('click', () => {
+      document.getElementById('waImageModal').classList.add('hidden');
+    });
+
+    document.getElementById('btnShareWa').addEventListener('click', async () => {
+      if (!lastReportBlob) return;
+      const file = new File([lastReportBlob], 'test_inyectores_cabezal.png', { type: 'image/png' });
+      const res = calculateValuation();
+      const worthPct = Math.max(0, Math.min(100, res.valuePct)).toFixed(0);
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: 'Test de Inyectores',
+            text: `Test de inyectores: ${worthPct}% funciona (${res.activeNozzles}/${res.totalNozzles} rayas).`
+          });
+          return;
+        } catch (err) {
+          // Fallback to download notice if user cancels or share fails
+        }
+      }
+      document.getElementById('btnDownloadWa').click();
+      document.getElementById('waShareNote').textContent = 'Se descargó la imagen PNG; ahora puedes adjuntarla en WhatsApp.';
+    });
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+      initMissingMap();
+      updateAllUI();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    });
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
